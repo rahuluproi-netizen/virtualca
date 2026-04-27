@@ -1,0 +1,134 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider   = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Organization {
+  id           String        @id @default(cuid())
+  name         String
+  gstin        String?       @unique
+  address      String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  users        User[]
+  transactions Transaction[]
+  documents    Document[]
+  categories   Category[]
+  employees    Employee[]
+  payslips     Payslip[]
+  invoices     Invoice[]
+}
+
+model User {
+  id             String       @id @default(cuid())
+  clerkId        String       @unique
+  email          String       @unique
+  name           String?
+  role           String       @default("USER")
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Category {
+  id             String        @id @default(cuid())
+  name           String
+  type           String // INCOME or EXPENSE
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  transactions   Transaction[]
+
+  @@unique([name, organizationId])
+}
+
+model Transaction {
+  id             String            @id @default(cuid())
+  date           DateTime
+  description    String
+  amount         Float
+  type           String // INCOME or EXPENSE
+  status         String @default("PENDING")
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+  categoryId     String?
+  category       Category?         @relation(fields: [categoryId], references: [id])
+  documentId     String?
+  document       Document?         @relation(fields: [documentId], references: [id])
+  metadata       Json?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+}
+
+model Employee {
+  id             String       @id @default(cuid())
+  name           String
+  email          String
+  designation    String
+  baseSalary     Float
+  pan            String?
+  bankAccount    String?
+  ifsc           String?
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  payslips       Payslip[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Payslip {
+  id             String       @id @default(cuid())
+  month          String       // e.g. "April 2026"
+  employeeId     String
+  employee       Employee     @relation(fields: [employeeId], references: [id])
+  baseSalary     Float
+  allowances     Float        @default(0)
+  pfDeduction    Float        @default(0)
+  esiDeduction   Float        @default(0)
+  tdsDeduction   Float        @default(0)
+  netSalary      Float
+  status         String       @default("DRAFT") // DRAFT, PAID
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Invoice {
+  id             String       @id @default(cuid())
+  invoiceNumber  String
+  clientName     String
+  clientEmail    String?
+  clientAddress  String?
+  clientGstin    String?
+  date           DateTime
+  dueDate        DateTime?
+  items          Json         // Array of { description, quantity, price, taxRate }
+  subtotal       Float
+  taxTotal       Float
+  total          Float
+  status         String       @default("DRAFT") // DRAFT, SENT, PAID, OVERDUE
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Document {
+  id             String        @id @default(cuid())
+  name           String
+  url            String
+  type           String // e.g., "BANK_STATEMENT", "INVOICE"
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  transactions   Transaction[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
